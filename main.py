@@ -1,6 +1,4 @@
-import os
 
-from PyObjCTools.TestSupport import fourcc
 import json
 from datetime import datetime
 import openai
@@ -8,9 +6,6 @@ import os
 from openai import api_key
 from dotenv import load_dotenv
 
-
-
-#from assistant import get_ai_response
 
 class Destination:
     def __init__(self, city,country,start_date, end_date,budget,activities):
