@@ -1,9 +1,7 @@
-
 import json
 from datetime import datetime
 import openai
 import os
-from openai import api_key
 from dotenv import load_dotenv
 
 
@@ -59,6 +57,7 @@ class AITravelAssistant:
     def __init__(self, api_key):
         openai.api_key = api_key
 
+
     def generate_itinerary(self, destination):
         prompt = f"Generate a 3-day travel itinerary for a trip to {destination}."
         try:
@@ -69,12 +68,14 @@ class AITravelAssistant:
                     {"role": "user", "content": prompt}
                 ],
                 max_tokens=500,
-                temperature=0.7
+
             )
             itinerary = response.choices[0].message['content']
             return itinerary
         except Exception as e:
             return f"Error generating itinerary: {e}"
+
+
 
     def generate_budget_tips(self, destination):
         prompt = f"Give me 5 budget travel tips for visiting {destination}."
@@ -86,7 +87,7 @@ class AITravelAssistant:
                     {"role": "user", "content": prompt}
                 ],
                 max_tokens=300,
-                temperature=0.7
+
             )
             tips = response.choices[0].message['content']
             return tips
@@ -94,15 +95,13 @@ class AITravelAssistant:
             return f"Error generating budget tips: {e}"
 
 class ItineraryManager:
-       def __init__(self,api_key,destinations=None):
+       def __init__(self,api_key):
          self.destinations = []
          self.assistant = AITravelAssistant(api_key)
 
        def add_destination(self):
             city = input('Enter city: ')
             country = input('Enter country: ')
-            #start_date = input('Enter start date: ')
-            #end_date = input('Enter end date: ')
             while True:
                 start_date = input('Enter start date (YYYY-MM-DD): ').strip()
                 try:
@@ -162,6 +161,17 @@ class ItineraryManager:
                   new_start = input(f"New Start Date (current: {destination.start_date}): ") or destination.start_date
                   new_end = input(f"New End Date (current: {destination.end_date}): ") or destination.end_date
                   new_budget = input(f"New Budget (current: {destination.budget}): ") or destination.budget
+                  while True:
+                      budget = input('Enter budget: ')
+                      try:
+                          budget = int(budget)
+                          if budget < 0:
+                              print("Budget must be a positive number.")
+                          else:
+                              break
+                      except ValueError:
+                          print("Budget must be a number.")
+
                   new_activities = input(f"New Activities (comma-separated, current: {', '.join(destination.activities)}): ")
                   new_activities = [a.strip() for a in new_activities.split(",")] if new_activities else destination.activities
                   destination.update_details(new_city, new_country, new_start, new_end, new_budget, new_activities)
@@ -203,31 +213,18 @@ class ItineraryManager:
                print("No saved file found.")
 
        def use_ai_assistant(self):
-           if not self.destinations:
-               print("No destinations available. Add one first.")
+           keyword = input("Enter a city or country to get AI suggestions: ").strip()
+
+           if not keyword:
+               print("You must enter a location keyword.")
                return
 
-           print("\nSelect a destination to generate AI suggestions:")
-           for idx, dest in enumerate(self.destinations, start=1):
-               print(f"{idx}. {dest.city}, {dest.country}")
+           print("\n=== Day-by-Day Itinerary ===")
+           print(self.assistant.generate_itinerary(keyword))
 
-           try:
-               choice = int(input("Enter destination number: ")) - 1
-               if choice < 0 or choice >= len(self.destinations):
-                   print("Invalid selection.")
-                   return
+           print("\n=== Budget Saving Tips ===")
+           print(self.assistant.generate_budget_tips(keyword))
 
-               selected_dest = self.destinations[choice]
-               destination_str = f"{selected_dest.city}, {selected_dest.country}"
-
-               print("\n=== AI-Generated Itinerary ===")
-               print(self.assistant.generate_itinerary(destination_str))
-
-               print("\n=== Budget Travel Tips ===")
-               print(self.assistant.generate_budget_tips(destination_str))
-
-           except ValueError:
-               print("Invalid input. Please enter a number.")
 
        def display_menu(self):
             while True:
@@ -267,16 +264,11 @@ class ItineraryManager:
                      print("Invalid choice. Try again.")
 
 load_dotenv()
+api_key = os.getenv("OPENAI_API_KEY")
 print("Loaded key:", os.getenv("OPENAI_API_KEY"))
-openai.api_key = os.getenv("OPENAI_API_KEY")
-#manager.save_to_file()
+
 manager = ItineraryManager(api_key)
-manager.destinations = [
-    Destination("Paris", "France", "2025-08-10", "2025-08-15", 1200, ["Eiffel Tower", "Louvre Museum"]),
-    Destination("Tokyo", "Japan", "2025-09-01", "2025-09-07", 1800, ["Shinjuku", "Mount Fuji Tour"])
-]
-
-
-#manager.save_to_file()
 manager.load_from_file(filename="itinerary_data.json")
 manager.display_menu()
+
+
